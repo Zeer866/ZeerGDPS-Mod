@@ -8,6 +8,6 @@
   "description": "Enruta Geometry Dash al GDPS fijo alyawdata",
   "tags": ["online", "utility"],
   "early-load": true,
-  "links": { "source": "https://github.com/jolafgdps-art/EDITORGDPSmod" },
-  "issues": { "info": "Reporta problemas en el repositorio de GitHub.", "url": "https://github.com/jolafgdps-art/EDITORGDPSmod/issues" }
+  "links": { "source": "https://github.com/jolafgdps-art/ZeerGDPS-Mod" },
+  "issues": { "info": "Reporta problemas en el repositorio de GitHub.", "url": "https://github.com/Zeer866/ZeerGDPS-Mod/issues" }
 }
