@@ -1,69 +1,147 @@
-name: Release EDITOR GDPS
+name: Build and publish ZeerGDPS
 
 on:
+  push:
+    tags:
+      - "v*"
   workflow_dispatch:
     inputs:
-      build_run_id:
-        description: ID de la ejecución exitosa de Build EDITOR GDPS
+      tag:
+        description: "Release tag (for example v1.2.0)"
         required: true
+        default: "v1.2.0"
 
 permissions:
-  actions: read
   contents: write
 
 jobs:
-  release:
-    name: Publish EDITOR GDPS v1.1.0
-    runs-on: ubuntu-latest
+  build:
+    name: Build ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: Android64
+            os: ubuntu-latest
+          - target: Win64
+            os: windows-latest
     steps:
-      - name: Download verified build artifacts
-        uses: actions/download-artifact@v4
-        with:
-          pattern: EditorGDPS-*-2.2091
-          path: release-input
-          merge-multiple: true
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: ${{ inputs.build_run_id }}
+      - name: Checkout source
+        uses: actions/checkout@v4
 
-      - name: Download universal Geode package
-        uses: actions/download-artifact@v4
+      - name: Build Geode mod
+        id: geode-build
+        uses: geode-sdk/build-geode-mod@main
         with:
-          name: EditorGDPS-Universal-2.2091
-          path: release-input/universal
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: ${{ inputs.build_run_id }}
+          sdk: 6.0.0
+          target: ${{ matrix.target }}
 
-      - name: Prepare direct Geode packages
+      - name: Package Android build
+        if: runner.os == 'Linux'
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p release-assets
-          android_zip="$(find release-input -type f -name 'EditorGDPS-Android64.zip' -print -quit)"
-          win_zip="$(find release-input -type f -name 'EditorGDPS-Win64.zip' -print -quit)"
-          test -n "$android_zip"
-          test -n "$win_zip"
-          cp "$android_zip" release-assets/EditorGDPS-Android64.zip
-          cp "$win_zip" release-assets/EditorGDPS-Win64.zip
-          unzip -p "$android_zip" '*.geode' > release-assets/EditorGDPS-Android64-2.2091.geode
-          unzip -p "$win_zip" '*.geode' > release-assets/EditorGDPS-Win64-2.2091.geode
-          test -s release-assets/EditorGDPS-Android64-2.2091.geode
-          test -s release-assets/EditorGDPS-Win64-2.2091.geode
-          universal_geode="$(find release-input/universal -type f -name 'jolafgdps.editor-gdps-2.2091.geode' -print -quit)"
-          test -n "$universal_geode"
-          cp "$universal_geode" release-assets/jolafgdps.editor-gdps-2.2091.geode
+          mkdir -p artifacts
+          find "${{ steps.geode-build.outputs.build-output }}" -maxdepth 1 -type f -name '*.geode' -print -quit | grep -q .
+          zip -j artifacts/ZeerGDPS-Android64.zip "${{ steps.geode-build.outputs.build-output }}"/*.geode
 
-      - name: Create public GitHub Release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
+      - name: Package Windows build
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $buildOutput = "${{ steps.geode-build.outputs.build-output }}"
+          $geodeFiles = Get-ChildItem -LiteralPath $buildOutput -Filter *.geode -File
+          if (-not $geodeFiles) { throw "No .geode file found in $buildOutput" }
+          New-Item -ItemType Directory -Force -Path artifacts | Out-Null
+          Compress-Archive -LiteralPath $geodeFiles.FullName -DestinationPath artifacts/ZeerGDPS-Win64.zip -Force
+
+      - name: Upload platform package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZeerGDPS-${{ matrix.target }}
+          path: artifacts/*.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  universal:
+    name: Assemble universal Geode package
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Download platform packages
+        uses: actions/download-artifact@v4
+        with:
+          pattern: ZeerGDPS-*
+          path: platform-artifacts
+          merge-multiple: false
+
+      - name: Assemble and validate universal package
         shell: bash
         run: |
-          gh release create v1.1.0 \
-            release-assets/jolafgdps.editor-gdps-2.2091.geode \
-            release-assets/EditorGDPS-Android64-2.2091.geode \
-            release-assets/EditorGDPS-Win64-2.2091.geode \
-            release-assets/EditorGDPS-Android64.zip \
-            release-assets/EditorGDPS-Win64.zip \
-            --title "EDITOR GDPS v1.1.0" \
-            --target jolaf/gdps-geode-v6 \
-            --notes "EDITOR GDPS 1.1.0 para Geode 6.0.0 y Geometry Dash 2.2091 en Android64 y Windows x64. Alterna entre RobTop y gdps23.5v.pl con perfiles y partidas separadas. Descarga el .geode universal o el paquete de tu plataforma."
+          set -euo pipefail
+          mkdir -p android windows package release-assets
+          unzip -q platform-artifacts/ZeerGDPS-Android64/ZeerGDPS-Android64.zip -d android
+          unzip -q platform-artifacts/ZeerGDPS-Win64/ZeerGDPS-Win64.zip -d windows
+          android_mod="$(find android -type f -name '*.geode' -print -quit)"
+          windows_mod="$(find windows -type f -name '*.geode' -print -quit)"
+          test -n "$android_mod"
+          test -n "$windows_mod"
+          unzip -oq "$android_mod" -d package
+          unzip -oq "$windows_mod" -d package
+          test -s package/mod.json
+          test -s package/logo.png
+          jq -e '.geode == "6.0.0" and .gd.android == "2.2091" and .gd.win == "2.2091"' package/mod.json >/dev/null
+          (cd package && zip -X -q -r ../release-assets/ZeerGDPS-Universal.geode .)
+          cp platform-artifacts/ZeerGDPS-Android64/ZeerGDPS-Android64.zip release-assets/
+          cp platform-artifacts/ZeerGDPS-Win64/ZeerGDPS-Win64.zip release-assets/
+          cp "$android_mod" release-assets/ZeerGDPS-Android64.geode
+          cp "$windows_mod" release-assets/ZeerGDPS-Win64.geode
+          unzip -t release-assets/ZeerGDPS-Universal.geode
+
+      - name: Upload release files
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZeerGDPS-release-files
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Publish GitHub Release
+    runs-on: ubuntu-latest
+    needs: universal
+    steps:
+      - name: Download release files
+        uses: actions/download-artifact@v4
+        with:
+          name: ZeerGDPS-release-files
+          path: release-assets
+
+      - name: Determine release tag
+        id: release
+        shell: bash
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            tag="$INPUT_TAG"
+          else
+            tag="$REF_NAME"
+          fi
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid release tag: $tag (expected vX.Y.Z)"
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Create or update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.release.outputs.tag }}
+          name: ZeerGDPS ${{ steps.release.outputs.tag }}
+          target_commitish: agent/gdps-server-switcher
+          generate_release_notes: true
+          files: release-assets/*
