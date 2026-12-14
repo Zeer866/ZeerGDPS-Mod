@@ -108,14 +108,14 @@ class $modify(EditorGDPSMenuLayer, MenuLayer) {
                 if (targetIsGDPS == currentIsGDPS) {
                     FLAlertLayer::create(
                         "Cambiar servidores",
-                        targetIsGDPS ? "Ya estás usando EDITOR GDPS." : "Ya estás usando los servidores de RobTop.",
+                        targetIsGDPS ? "Ya estás usando Zeer GDPS." : "Ya estás usando los servidores de RobTop.",
                         "OK"
                     )->show();
                     return;
                 }
 
                 const std::string confirmation = targetIsGDPS
-                    ? "Se abrirá EDITOR GDPS en gdps23.5v.pl. La primera vez el perfil empieza vacío y no se mezcla con la partida de RobTop. Si inicias sesión, los datos de esa cuenta se enviarán a este GDPS."
+                    ? "Se abrirá zeer GDPS en alyawdata La primera vez el perfil empieza vacío y no se mezcla con la partida de RobTop. Si inicias sesión, los datos de esa cuenta se enviarán a este GDPS."
                     : "Se abrirán los servidores oficiales de RobTop con su partida guardada actual. El perfil y la sesión de EDITOR GDPS permanecerán separados.";
 
                 geode::createQuickPopup(
