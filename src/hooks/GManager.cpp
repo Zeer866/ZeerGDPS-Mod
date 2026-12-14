@@ -25,7 +25,7 @@ class $modify(EditorGDPSGameManager, GManager) {
             m_fields->originalFileName = m_fileName;
 
             const auto saveDirectory =
-                geode::dirs::getSaveDir() / "gdpses" / "editor-gdps";
+                geode::dirs::getSaveDir() / "gdpses" / "zeer-gdps";
             const auto nativeSaveDirectory = saveDirectory.toStdPath();
             if (nativeSaveDirectory.isErr()) {
                 log::error("Could not convert the isolated GDPS save path.");
