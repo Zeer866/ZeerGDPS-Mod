@@ -1,1 +1,1 @@
-# EDITORGDPSmod
+# ZeerGDPS-mod
