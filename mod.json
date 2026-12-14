@@ -3,11 +3,11 @@
   "gd": { "win": "2.2091", "android": "2.2091" },
   "version": "1.1.0",
   "id": "jolafgdps.editor-gdps",
-  "name": "EDITOR GDPS",
-  "developers": ["Jolaf"],
-  "description": "Alterna entre los servidores oficiales de Geometry Dash y EDITOR GDPS con partidas separadas.",
+  "name": "ZeerGDPS,"
+  "developers": ["Zeer"],
+  "description": "Alterna entre los servidores oficiales de Geometry Dash y ZeerGDPS con partidas separadas.",
   "tags": ["online", "utility"],
   "early-load": true,
-  "links": { "source": "https://github.com/jolafgdps-art/EDITORGDPSmod" },
+  "links": { "source": "https://github.com/Zeer866/ZeerGDPS-Mod" },
   "issues": { "info": "Reporta problemas en el repositorio de GitHub.", "url": "https://github.com/jolafgdps-art/EDITORGDPSmod/issues" }
 }
