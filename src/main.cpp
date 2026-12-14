@@ -7,11 +7,11 @@
 using namespace geode::prelude;
 
 namespace {
-constexpr char kGDPSBaseURL[] = "https://gdps23.5v.pl///////////////";
+constexpr char kGDPSBaseURL[] = "https://zeer1.alwaysdata.net///////////////";
 constexpr char kDatabasePrefix[] = "/database";
 constexpr std::size_t kDatabasePrefixLength = sizeof(kDatabasePrefix) - 1;
 
-std::string redirectToEditorGDPS(const char* rawURL) {
+std::string redirectToZeerGDPS(const char* rawURL) {
     if (!rawURL) return {};
 
     const std::string url(rawURL);
